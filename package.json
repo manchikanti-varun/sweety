@@ -1,0 +1,41 @@
+{
+  "name": "sweety",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sweety - a blood glucose tracking web application",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @sweety/client --filter @sweety/server dev",
+    "dev:client": "pnpm --filter @sweety/client dev",
+    "dev:server": "pnpm --filter @sweety/server dev",
+    "build": "pnpm -r --filter @sweety/client --filter @sweety/server build",
+    "build:client": "pnpm --filter @sweety/client build",
+    "build:server": "pnpm --filter @sweety/server build",
+    "start": "pnpm --filter @sweety/server start",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --filter @sweety/client --filter @sweety/server typecheck",
+    "test": "pnpm -r --filter @sweety/client --filter @sweety/server test",
+    "test:client": "pnpm --filter @sweety/client test",
+    "test:server": "pnpm --filter @sweety/server test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-import-x": "^4.20.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
