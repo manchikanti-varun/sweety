@@ -3,9 +3,9 @@
 A blood glucose tracking web application that lets diabetes patients record up to four glucose
 readings per day and view daily and monthly reports.
 
-> **Status: under development.** Only project initialization (Part 0) is complete. The app currently
-> shows a temporary page and the API exposes a single temporary `GET /` endpoint. No features
-> (authentication, readings, reports, database) are implemented yet.
+> **Status: under development.** Project initialization (Part 0) and the backend foundation
+> (Part 1: environment validation, logging, PostgreSQL pool, migrations, schema, error handling and
+> health endpoints) are complete. Authentication, readings and reports are not implemented yet.
 
 ## Tech stack
 
@@ -30,7 +30,7 @@ sweety/
 
 - Node.js 22.12+ (an LTS release; `.nvmrc` pins 26)
 - pnpm 10+ (the repo pins `pnpm@12.21.0` via `packageManager`)
-- PostgreSQL (not needed yet; first used in Part 1)
+- PostgreSQL 14+ (see [docs/database.md](docs/database.md) for setup)
 
 ## Installation
 
@@ -45,8 +45,28 @@ cp client/.env.example client/.env
 cp server/.env.example server/.env
 ```
 
-Replace placeholder values (such as `JWT_SECRET`) in `server/.env`. Real `.env` files are
+Set `DATABASE_URL` and replace placeholder values (such as `JWT_SECRET`, at least 32 characters) in `server/.env`. Real `.env` files are
 git-ignored. The API defaults to port **5001** because macOS uses port 5000 for AirPlay Receiver.
+
+## Database
+
+```bash
+createdb sweety
+pnpm --filter @sweety/server db:migrate   # apply migrations
+pnpm --filter @sweety/server db:status    # show applied and pending migrations
+```
+
+Setup details, the schema and migration rules are in [docs/database.md](docs/database.md).
+
+## API
+
+| Method | Path                | Description                                          |
+| ------ | ------------------- | ---------------------------------------------------- |
+| GET    | `/api/health`       | Liveness check, does not use the database            |
+| GET    | `/api/health/ready` | Readiness check, returns 503 if the database is down |
+
+Errors use one shape: `{ "success": false, "error": { "code", "message", "details"? } }`. The
+server refuses to start when required environment variables are missing or invalid.
 
 ## Development
 
