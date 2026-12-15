@@ -50,23 +50,40 @@ git-ignored. The API defaults to port **5001** because macOS uses port 5000 for 
 
 ## Database
 
+The app connects to a persistent PostgreSQL server (local, Docker or hosted such as Neon) through
+`DATABASE_URL` in `server/.env`. Set `DATABASE_SSL=true` for hosts that require TLS.
+
 ```bash
-createdb sweety
-pnpm --filter @sweety/server db:migrate   # apply migrations
-pnpm --filter @sweety/server db:status    # show applied and pending migrations
+createdb sweety                # or create a database in Neon / Docker
+pnpm db:migrate                # apply migrations
+pnpm db:status                 # show applied and pending migrations
+pnpm dev:server                # start the API
+curl -i http://localhost:5001/api/health/ready   # 200 when PostgreSQL is reachable
 ```
 
-Setup details, the schema and migration rules are in [docs/database.md](docs/database.md).
+Data rules enforced by the database:
+
+- Glucose is a whole number from **40 to 600 mg/dL**.
+- Each user can record one reading per time slot per day, at most four per day:
+  `FASTING` (Morning (fasting)), `AFTER_BREAKFAST` (After breakfast), `AFTER_LUNCH` (After lunch),
+  `AFTER_DINNER` (After dinner). The database stores them as 1 to 4.
+- Emails are stored trimmed and lower case and are unique.
+
+The schema, slot mapping, indexes, timestamps and migration rules are in
+[docs/database.md](docs/database.md). Tests use a separate temporary embedded PostgreSQL and never
+touch your development database.
 
 ## API
 
-| Method | Path                | Description                                          |
-| ------ | ------------------- | ---------------------------------------------------- |
-| GET    | `/api/health`       | Liveness check, does not use the database            |
-| GET    | `/api/health/ready` | Readiness check, returns 503 if the database is down |
+| Method | Path                | Description                                                               |
+| ------ | ------------------- | ------------------------------------------------------------------------- |
+| GET    | `/api/health`       | Liveness. Always 200 while Express runs, independent of the database      |
+| GET    | `/api/health/ready` | Readiness. Runs `SELECT 1`: 200 if PostgreSQL answers, 503 if it does not |
 
-Errors use one shape: `{ "success": false, "error": { "code", "message", "details"? } }`. The
-server refuses to start when required environment variables are missing or invalid.
+Responses use `{ "success": true, "data": { ... } }`. Errors use
+`{ "success": false, "error": { "code", "message", "details"? } }`. Health responses never include
+connection details. The server refuses to start when required environment variables are missing or
+invalid.
 
 ## Development
 
@@ -80,6 +97,8 @@ server refuses to start when required environment variables are missing or inval
 | `pnpm format`       | Format with Prettier                  |
 | `pnpm format:check` | Check formatting                      |
 | `pnpm typecheck`    | Type-check both workspaces            |
+| `pnpm db:migrate`   | Apply database migrations             |
+| `pnpm db:status`    | Show migration status                 |
 
 ## Build
 
