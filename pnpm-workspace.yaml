@@ -3,6 +3,17 @@ packages:
   - server
 
 allowBuilds:
+  # Test-only PostgreSQL binaries (embedded-postgres). Each package hydrates its
+  # symlinks in a postinstall script. pnpm installs only the one matching the OS
+  # and CPU, so listing every platform keeps installs working on any machine
+  # without enabling scripts for other dependencies.
   '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-ia32': true
+  '@embedded-postgres/linux-ppc64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/windows-x64': true
   bcrypt: true
   esbuild: true

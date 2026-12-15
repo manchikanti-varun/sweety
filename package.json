@@ -24,7 +24,9 @@
     "typecheck": "pnpm -r --filter @sweety/client --filter @sweety/server typecheck",
     "test": "pnpm -r --filter @sweety/client --filter @sweety/server test",
     "test:client": "pnpm --filter @sweety/client test",
-    "test:server": "pnpm --filter @sweety/server test"
+    "test:server": "pnpm --filter @sweety/server test",
+    "db:migrate": "pnpm --filter @sweety/server db:migrate",
+    "db:status": "pnpm --filter @sweety/server db:status"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
