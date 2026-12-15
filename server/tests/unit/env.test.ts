@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnv } from '../../src/config/env.js';
+
+const valid = {
+  DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+  CLIENT_URL: 'http://localhost:5173',
+  JWT_SECRET: 'x'.repeat(32),
+};
+
+describe('parseEnv', () => {
+  it('applies defaults for optional variables', () => {
+    const env = parseEnv(valid);
+    expect(env.PORT).toBe(5001);
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.DATABASE_SSL).toBe(false);
+    expect(env.BCRYPT_SALT_ROUNDS).toBe(12);
+    expect(env.APP_TIMEZONE).toBe('Asia/Kolkata');
+  });
+
+  it('coerces numeric and boolean values', () => {
+    const env = parseEnv({ ...valid, PORT: '8080', DATABASE_SSL: 'true' });
+    expect(env.PORT).toBe(8080);
+    expect(env.DATABASE_SSL).toBe(true);
+  });
+
+  it('rejects missing required variables', () => {
+    expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
+  });
+
+  it('rejects a short JWT secret without echoing its value', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: 'short-secret' })).toThrow(/JWT_SECRET/);
+    try {
+      parseEnv({ ...valid, JWT_SECRET: 'short-secret' });
+    } catch (error) {
+      expect(String(error)).not.toContain('short-secret');
+    }
+  });
+
+  it('rejects a non-postgres DATABASE_URL', () => {
+    expect(() => parseEnv({ ...valid, DATABASE_URL: 'mysql://localhost/db' })).toThrow(
+      /DATABASE_URL/,
+    );
+  });
+
+  it('rejects an invalid timezone', () => {
+    expect(() => parseEnv({ ...valid, APP_TIMEZONE: 'Mars/Base' })).toThrow(/APP_TIMEZONE/);
+  });
+
+  it('rejects the placeholder JWT secret in production only', () => {
+    const placeholder = 'replace_with_secure_random_secret';
+    expect(() => parseEnv({ ...valid, NODE_ENV: 'production', JWT_SECRET: placeholder })).toThrow(
+      /placeholder/,
+    );
+    expect(parseEnv({ ...valid, JWT_SECRET: placeholder }).JWT_SECRET).toBe(placeholder);
+  });
+});
