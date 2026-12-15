@@ -1,5 +1,15 @@
-import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+// Load server/.env regardless of the directory the process was started from.
+// The path is the same from src/config and dist/config. Real environment
+// variables always win over the file.
+dotenv.config({
+  path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env'),
+  quiet: true,
+});
 
 const PLACEHOLDER_SECRET_PREFIX = 'replace_with';
 

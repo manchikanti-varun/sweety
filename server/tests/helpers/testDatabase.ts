@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { inject } from 'vitest';
+import { configurePgTypeParsers } from '../../src/config/pgTypes.js';
 
 export interface TestDatabase {
   pool: pg.Pool;
@@ -8,8 +9,8 @@ export interface TestDatabase {
   drop: () => Promise<void>;
 }
 
-// Match the app: keep DATE values as 'YYYY-MM-DD' strings.
-pg.types.setTypeParser(1082, (value) => value);
+// Use the application's own type parsers so tests see what the app sees.
+configurePgTypeParsers();
 
 /** Creates an empty, uniquely named database on the shared test server. */
 export async function createTestDatabase(): Promise<TestDatabase> {
