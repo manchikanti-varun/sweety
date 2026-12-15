@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    globalSetup: ['tests/helpers/globalSetup.ts'],
+    testTimeout: 20_000,
+    hookTimeout: 60_000,
     include: ['tests/**/*.test.ts'],
     // Safe, non-secret values so modules that validate env can be imported in tests.
     env: {
