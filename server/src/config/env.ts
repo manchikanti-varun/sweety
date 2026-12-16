@@ -37,7 +37,15 @@ export const envSchema = z
     DATABASE_SSL: booleanFromString.default(false),
     CLIENT_URL: z.url(),
     JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-    JWT_EXPIRES_IN: z.string().min(1).default('1d'),
+    // A whole number plus a unit: 30m, 12h, 1d. Also sets the cookie lifetime.
+    JWT_EXPIRES_IN: z
+      .string()
+      .regex(/^[1-9]\d*[mhd]$/, 'JWT_EXPIRES_IN must look like 30m, 12h or 1d')
+      .default('1d'),
+    // Use "none" only when the frontend and API are on different sites (requires HTTPS).
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    // Maximum register/login requests per IP in a 15 minute window.
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
     APP_TIMEZONE: z
       .string()
@@ -48,6 +56,13 @@ export const envSchema = z
       .default('info'),
   })
   .superRefine((value, ctx) => {
+    if (value.COOKIE_SAME_SITE === 'none' && value.NODE_ENV !== 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SAME_SITE'],
+        message: 'COOKIE_SAME_SITE=none requires secure cookies, which are only used in production',
+      });
+    }
     if (value.NODE_ENV === 'production' && value.JWT_SECRET.startsWith(PLACEHOLDER_SECRET_PREFIX)) {
       ctx.addIssue({
         code: 'custom',
@@ -57,7 +72,15 @@ export const envSchema = z
     }
   });
 
+const SECONDS_PER_UNIT = { m: 60, h: 3600, d: 86_400 } as const;
+
 export type Env = z.infer<typeof envSchema>;
+
+/** Converts a validated JWT_EXPIRES_IN such as "1d" into seconds. */
+export function expiresInToSeconds(value: string): number {
+  const unit = value.slice(-1) as keyof typeof SECONDS_PER_UNIT;
+  return Number(value.slice(0, -1)) * SECONDS_PER_UNIT[unit];
+}
 
 /**
  * Validates raw environment variables. Messages name the offending variables
