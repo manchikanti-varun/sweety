@@ -113,6 +113,55 @@ Required in `server/.env`: `DATABASE_URL`, `CLIENT_URL`, `JWT_SECRET` (32+ chara
 `JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `COOKIE_SAME_SITE`, `AUTH_RATE_LIMIT_MAX`. See
 `server/.env.example`.
 
+## Readings API
+
+All endpoints need a signed-in user and only ever touch that user's own readings. Responses are sent
+with `Cache-Control: no-store`.
+
+| Method | Path                | Description                                                   |
+| ------ | ------------------- | ------------------------------------------------------------- |
+| POST   | `/api/readings`     | Add a reading. 201                                            |
+| GET    | `/api/readings`     | List your readings, newest date first, paginated and filtered |
+| GET    | `/api/readings/:id` | One reading. 404 if missing or not yours                      |
+| PUT    | `/api/readings/:id` | Replace date, time slot and value (all three required)        |
+| DELETE | `/api/readings/:id` | Delete permanently. 404 if missing or not yours               |
+
+```json
+POST /api/readings
+{ "date": "2026-10-15", "timeSlot": "AFTER_LUNCH", "value": 145 }
+
+201
+{ "success": true, "message": "Reading added successfully.",
+  "data": { "reading": { "id": "…", "date": "2026-10-15", "timeSlot": "AFTER_LUNCH",
+                         "value": 145, "createdAt": "…", "updatedAt": "…" } } }
+```
+
+**Time slots:** `FASTING` (Morning (fasting)), `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`.
+
+**Rules (enforced by the API and, for the last three, by the database):**
+
+- `value` is a JSON integer from 40 to 600. Strings, decimals and `null` are rejected, never rounded.
+- `date` is a real calendar date as `YYYY-MM-DD` and cannot be in the future. "Today" is decided in
+  `APP_TIMEZONE` (default `Asia/Kolkata`).
+- One reading per time slot per day, at most four per day.
+- Unknown fields (`userId`, `id`, `createdAt`, ...) are rejected.
+
+**List parameters** for `GET /api/readings` (all optional): `page` (default 1), `limit` (default 20,
+max 100), `date`, `startDate` and `endDate` (inclusive, not combinable with `date`), `timeSlot`.
+The response has `data.readings` and `data.pagination`
+(`page, limit, total, totalPages, hasNextPage, hasPreviousPage`). An empty history is `200` with an
+empty array.
+
+**Errors** use `{ "success": false, "error": { "code", "message", "details"? } }`:
+
+| Status | `code`                | Message                                                                                                                                                            |
+| ------ | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 400    | `VALIDATION_ERROR`    | `details.issues` lists each field, e.g. `Date cannot be in the future.`, `Please enter a glucose value.`, `Value must be a whole number between 40 and 600 mg/dl.` |
+| 401    | `UNAUTHORIZED`        | `Authentication required`                                                                                                                                          |
+| 404    | `READING_NOT_FOUND`   | `Reading not found.`                                                                                                                                               |
+| 409    | `READING_SLOT_EXISTS` | `You already have an After lunch reading for this date.`                                                                                                           |
+| 409    | `DAILY_LIMIT_REACHED` | `You can add only 4 readings per day.`                                                                                                                             |
+
 ## Development
 
 | Command             | Description                           |
