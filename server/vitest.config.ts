@@ -14,6 +14,10 @@ export default defineConfig({
       CLIENT_URL: 'http://localhost:5173',
       JWT_SECRET: 'test_only_secret_that_is_at_least_32_chars',
       LOG_LEVEL: 'silent',
+      // Cheapest bcrypt cost the schema allows, to keep tests fast.
+      BCRYPT_SALT_ROUNDS: '10',
+      // Generous so ordinary tests never hit the limiter; its own test lowers it.
+      AUTH_RATE_LIMIT_MAX: '1000',
     },
   },
 });

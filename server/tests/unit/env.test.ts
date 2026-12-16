@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEnv } from '../../src/config/env.js';
+import { expiresInToSeconds, parseEnv } from '../../src/config/env.js';
 
 const valid = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
@@ -52,5 +52,35 @@ describe('parseEnv', () => {
       /placeholder/,
     );
     expect(parseEnv({ ...valid, JWT_SECRET: placeholder }).JWT_SECRET).toBe(placeholder);
+  });
+
+  it('defaults to a one day token and 12 bcrypt rounds', () => {
+    const env = parseEnv(valid);
+    expect(env.JWT_EXPIRES_IN).toBe('1d');
+    expect(expiresInToSeconds(env.JWT_EXPIRES_IN)).toBe(86_400);
+    expect(env.BCRYPT_SALT_ROUNDS).toBe(12);
+  });
+
+  it('validates the JWT lifetime format and converts it to seconds', () => {
+    expect(expiresInToSeconds(parseEnv({ ...valid, JWT_EXPIRES_IN: '30m' }).JWT_EXPIRES_IN)).toBe(
+      1800,
+    );
+    expect(expiresInToSeconds('12h')).toBe(43_200);
+    for (const bad of ['', '1', 'd', '0d', '-1d', '1.5h', '1 day', '1w']) {
+      expect(() => parseEnv({ ...valid, JWT_EXPIRES_IN: bad }), bad).toThrow(/JWT_EXPIRES_IN/);
+    }
+  });
+
+  it('defaults cookies to SameSite=Lax and allows None only in production', () => {
+    expect(parseEnv(valid).COOKIE_SAME_SITE).toBe('lax');
+    expect(() => parseEnv({ ...valid, COOKIE_SAME_SITE: 'none' })).toThrow(/COOKIE_SAME_SITE/);
+    expect(() => parseEnv({ ...valid, COOKIE_SAME_SITE: 'bogus' })).toThrow(/COOKIE_SAME_SITE/);
+    const production = parseEnv({
+      ...valid,
+      NODE_ENV: 'production',
+      COOKIE_SAME_SITE: 'none',
+      JWT_SECRET: 'p'.repeat(40),
+    });
+    expect(production.COOKIE_SAME_SITE).toBe('none');
   });
 });
