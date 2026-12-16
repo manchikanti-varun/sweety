@@ -162,6 +162,36 @@ empty array.
 | 409    | `READING_SLOT_EXISTS` | `You already have an After lunch reading for this date.`                                                                                                           |
 | 409    | `DAILY_LIMIT_REACHED` | `You can add only 4 readings per day.`                                                                                                                             |
 
+## Reports API
+
+All report endpoints need a signed-in user, use only that user's readings, and send
+`Cache-Control: no-store`. `date` is optional (`YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`) and
+follows the same rules as readings: a real calendar date, not in the future.
+
+| Method | Path                   | Range for `date=2026-10-15`                            |
+| ------ | ---------------------- | ------------------------------------------------------ |
+| GET    | `/api/reports/daily`   | 2026-10-15 only, plus the day's readings               |
+| GET    | `/api/reports/mtd`     | 2026-10-01 to 2026-10-15                               |
+| GET    | `/api/reports/monthly` | The whole previous month: 2026-09-01 to 2026-09-30     |
+| GET    | `/api/reports/trends`  | Daily points for `period=7d` (default), `30d` or `mtd` |
+
+```json
+GET /api/reports/mtd?date=2026-10-15
+{ "success": true,
+  "data": { "reportType": "MONTH_TO_DATE", "selectedDate": "2026-10-15",
+            "startDate": "2026-10-01", "endDate": "2026-10-15",
+            "summary": { "highest": 185, "lowest": 86, "average": 131.4, "count": 48 } } }
+```
+
+- `summary` is calculated in PostgreSQL over every individual reading in the inclusive range
+  (`MAX`, `MIN`, `ROUND(AVG, 1)`, `COUNT`), not as an average of daily averages. All values are JSON
+  numbers.
+- The daily report also returns `readings` (`id`, `date`, `timeSlot`, `value`) in slot order.
+- An empty period is `200` with `count: 0` and `null` for `highest`, `lowest` and `average`.
+- `trends` returns `{ period, startDate, endDate, points }` with one point per calendar day in
+  ascending order (`7d` is 7 days ending on `date`, `30d` is 30 days, `mtd` starts on the 1st). Days
+  without readings have `count: 0` and `null` metrics; nothing is interpolated.
+
 ## Development
 
 | Command             | Description                           |

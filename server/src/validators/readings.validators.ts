@@ -55,17 +55,20 @@ const glucoseValue = z
   .min(GLUCOSE_MIN_MG_DL, INVALID_VALUE)
   .max(GLUCOSE_MAX_MG_DL, INVALID_VALUE);
 
+/** A real calendar day (YYYY-MM-DD) that is not after today in the application timezone. */
+export const pastOrTodayDateSchema = z
+  .string({ error: (issue) => (issue.input === undefined ? 'Date is required.' : INVALID_DATE) })
+  .superRefine((value, ctx) => {
+    if (!isRealCalendarDate(value)) {
+      ctx.addIssue({ code: 'custom', message: INVALID_DATE });
+    } else if (value > todayInAppTimezone()) {
+      ctx.addIssue({ code: 'custom', message: 'Date cannot be in the future.' });
+    }
+  });
+
 /** Body for both creating and replacing a reading. Unknown fields (userId, id, ...) are rejected. */
 export const readingInputSchema = z.strictObject({
-  date: z
-    .string({ error: (issue) => (issue.input === undefined ? 'Date is required.' : INVALID_DATE) })
-    .superRefine((value, ctx) => {
-      if (!isRealCalendarDate(value)) {
-        ctx.addIssue({ code: 'custom', message: INVALID_DATE });
-      } else if (value > todayInAppTimezone()) {
-        ctx.addIssue({ code: 'custom', message: 'Date cannot be in the future.' });
-      }
-    }),
+  date: pastOrTodayDateSchema,
   timeSlot,
   value: glucoseValue,
 });
