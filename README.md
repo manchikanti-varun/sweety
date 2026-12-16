@@ -5,7 +5,8 @@ readings per day and view daily and monthly reports.
 
 > **Status: under development.** Project initialization (Part 0) and the backend foundation
 > (Part 1: environment validation, logging, PostgreSQL pool, migrations, schema, error handling and
-> health endpoints) are complete. Authentication, readings and reports are not implemented yet.
+> health endpoints) and backend authentication (Part 2) are complete. Readings, reports and the
+> frontend screens are not implemented yet.
 
 ## Tech stack
 
@@ -84,6 +85,33 @@ Responses use `{ "success": true, "data": { ... } }`. Errors use
 `{ "success": false, "error": { "code", "message", "details"? } }`. Health responses never include
 connection details. The server refuses to start when required environment variables are missing or
 invalid.
+
+## Authentication
+
+Users register with a name, email and password and stay signed in through a signed JWT stored in
+an HTTP-only cookie (`sweety_token`). The browser sends it automatically, so the frontend must make
+requests with credentials enabled (`withCredentials: true` in Axios).
+
+| Method | Path                 | Auth | Description                                                         |
+| ------ | -------------------- | ---- | ------------------------------------------------------------------- |
+| POST   | `/api/auth/register` | no   | Create an account and sign in. 201, or 409 if the email exists      |
+| POST   | `/api/auth/login`    | no   | Sign in. 401 `Invalid email or password` for any wrong credentials  |
+| GET    | `/api/auth/me`       | yes  | Current user: `id`, `name`, `email`, `createdAt`. 401 if signed out |
+| POST   | `/api/auth/logout`   | no   | Clear the cookie. Safe to call repeatedly                           |
+
+- Passwords: 8 or more characters and at most 72 bytes (a bcrypt limit), hashed with bcrypt
+  (12 rounds by default). Emails are trimmed and lower-cased.
+- Sessions last one day by default (`JWT_EXPIRES_IN`). Cookies are `HttpOnly`, `SameSite=Lax` and
+  `Secure` in production.
+- Register and login are limited to 20 requests per IP per 15 minutes (`AUTH_RATE_LIMIT_MAX`).
+  Behind a reverse proxy the limiter sees the proxy's address unless Express `trust proxy` is set.
+- Browser requests that change data are rejected unless their `Origin` is `CLIENT_URL`.
+- Protected routes use the `requireAuth` middleware and read the user from `req.user`, never from
+  the request body or URL.
+
+Required in `server/.env`: `DATABASE_URL`, `CLIENT_URL`, `JWT_SECRET` (32+ characters). Optional:
+`JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `COOKIE_SAME_SITE`, `AUTH_RATE_LIMIT_MAX`. See
+`server/.env.example`.
 
 ## Development
 
