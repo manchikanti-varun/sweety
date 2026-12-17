@@ -76,3 +76,14 @@ export interface ReadingList {
   readings: Reading[];
   pagination: Pagination;
 }
+
+export type RangeReportType = 'mtd' | 'monthly';
+
+/** /api/reports/mtd and /api/reports/monthly. */
+export interface RangeReport {
+  reportType: 'MONTH_TO_DATE' | 'MONTHLY';
+  selectedDate: string;
+  startDate: string;
+  endDate: string;
+  summary: ReportSummary;
+}

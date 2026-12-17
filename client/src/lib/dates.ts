@@ -36,3 +36,22 @@ export function greetingFor(now: Date = new Date()): string {
   if (hour < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/**
+ * An inclusive range as people write it:
+ * "15 October 2026", "1–15 October 2026", "28 November – 3 December 2026",
+ * "28 December 2025 – 3 January 2026".
+ */
+export function formatDateRange(start: string, end: string): string {
+  const from = parseISO(start);
+  const to = parseISO(end);
+  if (start === end) return format(to, 'd MMMM yyyy');
+  if (start.slice(0, 7) === end.slice(0, 7))
+    return `${format(from, 'd')}–${format(to, 'd MMMM yyyy')}`;
+  if (start.slice(0, 4) === end.slice(0, 4))
+    return `${format(from, 'd MMMM')} – ${format(to, 'd MMMM yyyy')}`;
+  return `${format(from, 'd MMMM yyyy')} – ${format(to, 'd MMMM yyyy')}`;
+}
+
+/** "15 October 2026" */
+export const formatFullDate = (date: string) => format(parseISO(date), 'd MMMM yyyy');

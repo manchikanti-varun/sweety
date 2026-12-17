@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingState } from '@/components/common/LoadingState';
@@ -13,10 +14,12 @@ import { GlucoseTrend } from '@/features/dashboard/GlucoseTrend';
 import { SummaryStats } from '@/features/dashboard/SummaryStats';
 import { useReadingDialogs } from '@/features/readings/useReadingDialogs';
 import { useDailyReport } from '@/features/readings/useReadings';
+import { useTrends } from '@/features/reports/useReports';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { formatShortDate, greetingFor, isISODate, todayISO } from '@/lib/dates';
 import { firstNameOf } from '@/lib/format';
 import { MAX_READINGS_PER_DAY, READING_SLOTS } from '@/lib/readings';
+import type { TrendPeriod } from '@/types/api';
 
 export function OverviewPage() {
   usePageTitle('Overview');
@@ -29,6 +32,9 @@ export function OverviewPage() {
   const { data: user } = useCurrentUser();
   // One request gives both the summary and the day's readings.
   const daily = useDailyReport(date);
+  // The chart ends on the selected day, so moving the date moves the chart too.
+  const [period, setPeriod] = useState<TrendPeriod>('7d');
+  const trends = useTrends(date, period);
   const { openCreate, openEdit, openDelete, dialogs } = useReadingDialogs();
 
   const selectDate = (next: string) =>
@@ -82,7 +88,7 @@ export function OverviewPage() {
             onDelete={openDelete}
           />
         )}
-        <GlucoseTrend trends={null} />
+        <GlucoseTrend trends={trends} period={period} onPeriodChange={setPeriod} />
       </div>
 
       {dialogs}

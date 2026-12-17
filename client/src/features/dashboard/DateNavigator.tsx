@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { formatLongDate, isISODate, shiftISODate } from '@/lib/dates';
 
 interface DateNavigatorProps {
@@ -10,43 +11,72 @@ interface DateNavigatorProps {
   onChange: (date: string) => void;
 }
 
+const MIN_DATE = '1900-01-01';
+
 export function DateNavigator({ date, maxDate, onChange }: DateNavigatorProps) {
-  const pickerRef = useRef<HTMLInputElement>(null);
+  // The calendar button swaps the date text for a real date input. It is visible
+  // and focused, so it works with the keyboard as well as the mouse.
+  const [picking, setPicking] = useState(false);
+  // Only a pointer click opens the browser's calendar popup. From the keyboard the
+  // popup would capture the keys, so the field opens ready for typing instead.
+  const openPopup = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const atLatest = date >= maxDate;
 
   return (
     <div className="flex flex-wrap items-center gap-1">
       <Button
+        ref={buttonRef}
         variant="ghost"
         size="icon-sm"
         className="-ml-2 text-primary"
         aria-label="Choose a date"
-        onClick={() => {
-          const picker = pickerRef.current;
-          if (picker?.showPicker) picker.showPicker();
-          else picker?.focus();
+        aria-expanded={picking}
+        onClick={(event) => {
+          openPopup.current = event.detail > 0;
+          setPicking((open) => !open);
         }}
       >
         <CalendarDays aria-hidden="true" />
       </Button>
-      {/* The native picker opened by the button above. Keyboard users can also use the day buttons. */}
-      <input
-        ref={pickerRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
-        className="sr-only"
-        value={date}
-        max={maxDate}
-        min="1900-01-01"
-        onChange={(event) => {
-          const next = event.target.value;
-          if (isISODate(next) && next <= maxDate) onChange(next);
-        }}
-      />
-      <time dateTime={date} className="text-[15px] font-medium text-foreground">
-        {formatLongDate(date)}
-      </time>
+
+      {picking ? (
+        <Input
+          type="date"
+          aria-label="Date"
+          autoFocus
+          className="h-9 w-auto"
+          defaultValue={date}
+          min={MIN_DATE}
+          max={maxDate}
+          ref={(input) => {
+            if (!input || !openPopup.current) return;
+            openPopup.current = false;
+            try {
+              input.showPicker?.();
+            } catch {
+              // Some browsers refuse; the focused field still works.
+            }
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isISODate(next) && next >= MIN_DATE && next <= maxDate) onChange(next);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' || event.key === 'Enter') {
+              event.preventDefault();
+              setPicking(false);
+              buttonRef.current?.focus();
+            }
+          }}
+          onBlur={() => setPicking(false)}
+        />
+      ) : (
+        <time dateTime={date} className="text-[15px] font-medium text-foreground">
+          {formatLongDate(date)}
+        </time>
+      )}
+
       <Button
         variant="ghost"
         size="icon-sm"

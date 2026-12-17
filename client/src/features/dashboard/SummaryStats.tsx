@@ -5,7 +5,7 @@ import type { ReportSummary } from '@/types/api';
 
 interface SummaryStatsProps {
   summary: ReportSummary;
-  /** Daily view: show "3 of 4" with a progress bar. Without it, the plain reading count is shown. */
+  /** Daily view: show "3 of 4" with a progress bar. Without it (reports), the total reading count is shown. */
   maxReadings?: number;
   className?: string;
 }
@@ -55,7 +55,9 @@ export function SummaryStats({ summary, maxReadings, className }: SummaryStatsPr
       ))}
 
       <div className={cn('min-w-0 p-5 md:px-6 md:py-6', CELL_BORDERS[3])}>
-        <p className="text-sm font-medium text-muted-foreground">Recorded</p>
+        <p className="text-sm font-medium text-muted-foreground">
+          {maxReadings ? 'Recorded' : 'Readings'}
+        </p>
         {maxReadings ? (
           <>
             <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
@@ -81,13 +83,8 @@ export function SummaryStats({ summary, maxReadings, className }: SummaryStatsPr
             </div>
           </>
         ) : (
-          <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap">
-            <span className="text-[28px] leading-none font-semibold tabular-nums md:text-[34px]">
-              {summary.count}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {summary.count === 1 ? 'reading' : 'readings'}
-            </span>
+          <p className="mt-2 text-[28px] leading-none font-semibold tabular-nums md:text-[34px]">
+            {summary.count}
           </p>
         )}
       </div>

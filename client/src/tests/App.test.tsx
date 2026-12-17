@@ -6,6 +6,13 @@ describe('App layout and routing (signed in)', () => {
     mockApi({
       'GET /auth/me': () => userReply(),
       'GET /reports/daily': (_body, params) => dailyReply(String(params.date), []),
+      'GET /reports/trends': (_body, params) => ({
+        status: 200,
+        body: {
+          success: true,
+          data: { period: params.period, startDate: params.date, endDate: params.date, points: [] },
+        },
+      }),
       'GET /readings': () => ({
         status: 200,
         body: {
@@ -39,7 +46,7 @@ describe('App layout and routing (signed in)', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Add .* reading$/ })).toHaveLength(4);
     expect(screen.queryByText(/not connected|sample readings/)).not.toBeInTheDocument();
-    expect(screen.getByText('Trend chart coming soon')).toBeInTheDocument();
+    expect(await screen.findByText('No readings for this period.')).toBeInTheDocument();
   });
 
   it.each([

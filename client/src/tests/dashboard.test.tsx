@@ -1,9 +1,10 @@
+import type { UseQueryResult } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DailyReadings } from '@/features/dashboard/DailyReadings';
 import { GlucoseTrend } from '@/features/dashboard/GlucoseTrend';
 import { SummaryStats } from '@/features/dashboard/SummaryStats';
-import type { DailyReportReading } from '@/types/api';
+import type { DailyReportReading, TrendsReport } from '@/types/api';
 
 describe('SummaryStats', () => {
   it('shows the metrics with one decimal for the average and the recorded progress', () => {
@@ -77,25 +78,61 @@ describe('DailyReadings', () => {
 });
 
 describe('GlucoseTrend', () => {
-  it('shows an empty state instead of a flat zero line when no day has readings', () => {
-    const points = ['2026-12-16', '2026-12-17'].map((date) => ({
-      date,
-      average: null,
-      highest: null,
-      lowest: null,
-      count: 0,
-    }));
+  const point = (
+    date: string,
+    average: number | null,
+    highest: number | null = average,
+    lowest = highest,
+    count = average === null ? 0 : 1,
+  ) => ({
+    date,
+    average,
+    highest,
+    lowest,
+    count,
+  });
+  const loaded = (points: ReturnType<typeof point>[]) =>
+    ({
+      data: { period: '7d', startDate: points[0]!.date, endDate: points.at(-1)!.date, points },
+      isError: false,
+    }) as unknown as UseQueryResult<TrendsReport>;
+
+  it('shows a friendly empty state, not an empty grid, when no day has readings', () => {
     render(
       <GlucoseTrend
-        trends={{ period: '7d', startDate: '2026-12-16', endDate: '2026-12-17', points }}
+        trends={loaded([point('2026-12-16', null), point('2026-12-17', null)])}
         period="7d"
         onPeriodChange={vi.fn()}
       />,
     );
-    expect(screen.getByText('No readings in this period')).toBeInTheDocument();
+    expect(screen.getByText('No readings for this period.')).toBeInTheDocument();
+    expect(screen.getByText('Add readings to see your glucose trend.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Last 7 days/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+  });
+
+  it('keeps missing days as gaps and lists every day for screen readers', () => {
+    render(
+      <GlucoseTrend
+        trends={loaded([
+          point('2026-10-13', 126.7, 158, 98, 3),
+          point('2026-10-14', null),
+          point('2026-10-15', 120, 120, 120, 1),
+        ])}
+      />,
+    );
+    const rows = within(screen.getByRole('table'))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      '13 October 2026126.7 mg/dl158 mg/dl98 mg/dl3',
+      '14 October 2026No readings',
+      '15 October 2026120.0 mg/dl120 mg/dl120 mg/dl1',
+    ]);
+    expect(screen.queryByRole('group', { name: 'Trend period' })).not.toBeInTheDocument();
   });
 });

@@ -1,23 +1,27 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '@/features/auth/useAuth';
-import type { ReadingInput } from '@/types/api';
+import type { RangeReportType, ReadingInput, TrendPeriod } from '@/types/api';
 import * as readingsApi from './readings.api';
 
 /**
  * Query keys start with the signed-in user's id, so one user's cached data can
  * never be served to another. Everything a reading change can affect lives under
- * ['reports', userId] or ['readings', userId], which is what mutations invalidate.
- * Part 8's report and trend queries use the same prefixes.
+ * ['reports', userId] or ['readings', userId], which is what mutations invalidate,
+ * so every report and trend refreshes after a reading is added, edited or deleted.
  */
 export const readingKeys = {
   reports: (userId: string) => ['reports', userId] as const,
   daily: (userId: string, date: string) => ['reports', userId, 'daily', date] as const,
+  range: (userId: string, type: RangeReportType, date: string) =>
+    ['reports', userId, type, date] as const,
+  trends: (userId: string, date: string, period: TrendPeriod) =>
+    ['reports', userId, 'trends', date, period] as const,
   history: (userId: string) => ['readings', userId] as const,
   historyPage: (userId: string, filters: readingsApi.HistoryFilters) =>
     ['readings', userId, filters] as const,
 };
 
-function useUserId() {
+export function useUserId() {
   return useCurrentUser().data?.id ?? '';
 }
 
