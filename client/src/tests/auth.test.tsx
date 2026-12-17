@@ -305,13 +305,17 @@ describe('session', () => {
   it('handles an expired session once, even when several requests fail together', async () => {
     mockApi({
       'GET /auth/me': () => userReply(),
-      'GET /readings': () => fail(401, 'UNAUTHORIZED', 'Authentication required'),
+      'GET /reports/trends': () => fail(401, 'UNAUTHORIZED', 'Authentication required'),
     });
-    const { queryClient } = renderApp('/history');
-    await screen.findByRole('heading', { level: 1, name: 'Reading history' });
+    const { queryClient } = renderApp('/reports');
+    await screen.findByRole('heading', { level: 1, name: 'Reports' });
     queryClient.setQueryData(['reports', 'daily'], { count: 3 });
 
-    await Promise.allSettled([api.get('/readings'), api.get('/readings'), api.get('/readings')]);
+    await Promise.allSettled([
+      api.get('/reports/trends'),
+      api.get('/reports/trends'),
+      api.get('/reports/trends'),
+    ]);
 
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.getAllByText('Your session has expired. Please sign in again.')).toHaveLength(1);

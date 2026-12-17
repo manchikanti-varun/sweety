@@ -1,31 +1,10 @@
-import {
-  Coffee,
-  EllipsisVertical,
-  Moon,
-  Pencil,
-  Plus,
-  Sun,
-  Sunrise,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react';
+import { CircleCheck, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { READING_SLOTS } from '@/lib/readings';
+import { ReadingActionsMenu } from '@/features/readings/ReadingActionsMenu';
+import { SLOT_ICONS } from '@/features/readings/slotIcons';
+import { MAX_READINGS_PER_DAY, READING_SLOTS } from '@/lib/readings';
 import type { DailyReportReading, ReadingSlot } from '@/types/api';
-
-const SLOT_ICONS: Record<ReadingSlot, LucideIcon> = {
-  FASTING: Sunrise,
-  AFTER_BREAKFAST: Coffee,
-  AFTER_LUNCH: Sun,
-  AFTER_DINNER: Moon,
-};
 
 interface DailyReadingsProps {
   title: string;
@@ -61,28 +40,11 @@ export function DailyReadings({ title, readings, onAdd, onEdit, onDelete }: Dail
                     </span>
                     <span className="text-[13px] text-muted-foreground">mg/dl</span>
                   </span>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Actions for ${label} reading`}
-                        className="-mr-1.5"
-                      >
-                        <EllipsisVertical className="text-muted-foreground" aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                      <DropdownMenuItem onSelect={() => onEdit(reading)}>
-                        <Pencil aria-hidden="true" />
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem destructive onSelect={() => onDelete(reading)}>
-                        <Trash2 aria-hidden="true" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <ReadingActionsMenu
+                    label={`${label} reading`}
+                    onEdit={() => onEdit(reading)}
+                    onDelete={() => onDelete(reading)}
+                  />
                 </>
               ) : (
                 <Button
@@ -99,6 +61,12 @@ export function DailyReadings({ title, readings, onAdd, onEdit, onDelete }: Dail
           );
         })}
       </ul>
+      {readings.length >= MAX_READINGS_PER_DAY && (
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-sm font-medium text-success">
+          <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+          All {MAX_READINGS_PER_DAY} readings recorded for this day.
+        </p>
+      )}
     </Card>
   );
 }

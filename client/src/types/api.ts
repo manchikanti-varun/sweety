@@ -45,3 +45,34 @@ export interface TrendsReport {
   endDate: string;
   points: TrendPoint[];
 }
+
+/** A reading as returned by /api/readings. */
+export interface Reading {
+  id: string;
+  date: string;
+  timeSlot: ReadingSlot;
+  value: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body for creating or replacing a reading. `value` is a whole number from 40 to 600. */
+export interface ReadingInput {
+  date: string;
+  timeSlot: ReadingSlot;
+  value: number;
+}
+
+export interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface ReadingList {
+  readings: Reading[];
+  pagination: Pagination;
+}

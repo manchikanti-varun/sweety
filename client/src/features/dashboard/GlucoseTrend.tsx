@@ -23,9 +23,10 @@ const PERIODS: { value: TrendPeriod; label: string; shortLabel: string }[] = [
 ];
 
 interface GlucoseTrendProps {
-  trends: TrendsReport;
-  period: TrendPeriod;
-  onPeriodChange: (period: TrendPeriod) => void;
+  /** null until the trends API is connected (Part 8): shows a pending state, never invented values. */
+  trends: TrendsReport | null;
+  period?: TrendPeriod;
+  onPeriodChange?: (period: TrendPeriod) => void;
 }
 
 function TrendTooltip({ active, payload }: TooltipContentProps) {
@@ -43,8 +44,8 @@ function TrendTooltip({ active, payload }: TooltipContentProps) {
   );
 }
 
-export function GlucoseTrend({ trends, period, onPeriodChange }: GlucoseTrendProps) {
-  const averages = trends.points.flatMap((point) =>
+export function GlucoseTrend({ trends, period = '7d', onPeriodChange }: GlucoseTrendProps) {
+  const averages = (trends?.points ?? []).flatMap((point) =>
     point.average === null ? [] : [point.average],
   );
   const hasData = averages.length > 0;
@@ -62,32 +63,34 @@ export function GlucoseTrend({ trends, period, onPeriodChange }: GlucoseTrendPro
           </h2>
           <p className="text-sm text-muted-foreground">Daily average · mg/dl</p>
         </div>
-        <div
-          role="group"
-          aria-label="Trend period"
-          className="grid w-full grid-cols-3 rounded-lg border border-border bg-muted p-0.5 sm:flex sm:w-auto"
-        >
-          {PERIODS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={period === option.value}
-              onClick={() => onPeriodChange(option.value)}
-              className={cn(
-                'min-h-10 rounded-md px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:min-h-9 sm:px-3',
-                period === option.value
-                  ? 'bg-card text-primary shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span className="sm:hidden">{option.shortLabel}</span>
-              <span className="hidden sm:inline">{option.label}</span>
-            </button>
-          ))}
-        </div>
+        {trends && onPeriodChange && (
+          <div
+            role="group"
+            aria-label="Trend period"
+            className="grid w-full grid-cols-3 rounded-lg border border-border bg-muted p-0.5 sm:flex sm:w-auto"
+          >
+            {PERIODS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={period === option.value}
+                onClick={() => onPeriodChange(option.value)}
+                className={cn(
+                  'min-h-10 rounded-md px-2.5 text-[13px] font-semibold whitespace-nowrap transition-colors sm:min-h-9 sm:px-3',
+                  period === option.value
+                    ? 'bg-card text-primary shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <span className="sm:hidden">{option.shortLabel}</span>
+                <span className="hidden sm:inline">{option.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {hasData ? (
+      {trends && hasData ? (
         <figure className="mt-5 -ml-2 min-w-0 flex-1">
           <figcaption className="sr-only">
             Daily average glucose from {formatLongDate(trends.startDate)} to{' '}
@@ -142,8 +145,12 @@ export function GlucoseTrend({ trends, period, onPeriodChange }: GlucoseTrendPro
       ) : (
         <EmptyState
           icon={ChartLine}
-          title="No readings in this period"
-          description="Your daily averages will appear here once you add readings."
+          title={trends ? 'No readings in this period' : 'Trend chart coming soon'}
+          description={
+            trends
+              ? 'Your daily averages will appear here once you add readings.'
+              : 'Your daily averages will be charted here in the next update.'
+          }
           className="flex-1"
         />
       )}

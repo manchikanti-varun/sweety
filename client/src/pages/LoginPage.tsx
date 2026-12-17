@@ -6,8 +6,8 @@ import { Link, useLocation } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { loginSchema, type LoginFormInput, type LoginValues } from '@/features/auth/auth.schemas';
-import { FormAlert, FormField, PasswordInput } from '@/features/auth/FormField';
-import { showServerErrors } from '@/features/auth/formErrors';
+import { FormAlert, FormField, PasswordInput } from '@/components/common/FormField';
+import { showServerErrors } from '@/lib/formErrors';
 import { useLogin } from '@/features/auth/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 

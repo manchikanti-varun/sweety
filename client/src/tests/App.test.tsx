@@ -1,12 +1,32 @@
 import { screen, within } from '@testing-library/react';
-import { mockApi, renderApp, signedOut, userReply } from './utils';
+import { dailyReply, mockApi, renderApp, signedOut, userReply } from './utils';
 
 describe('App layout and routing (signed in)', () => {
   beforeEach(() => {
-    mockApi({ 'GET /auth/me': () => userReply() });
+    mockApi({
+      'GET /auth/me': () => userReply(),
+      'GET /reports/daily': (_body, params) => dailyReply(String(params.date), []),
+      'GET /readings': () => ({
+        status: 200,
+        body: {
+          success: true,
+          data: {
+            readings: [],
+            pagination: {
+              page: 1,
+              limit: 20,
+              total: 0,
+              totalPages: 0,
+              hasNextPage: false,
+              hasPreviousPage: false,
+            },
+          },
+        },
+      }),
+    });
   });
 
-  it('greets the real user and shows honest empty states until readings are connected', async () => {
+  it('greets the real user and shows an empty day without invented values', async () => {
     renderApp('/');
     expect(
       await screen.findByRole('heading', {
@@ -14,9 +34,12 @@ describe('App layout and routing (signed in)', () => {
         name: /^Good (morning|afternoon|evening), Varun$/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Reading entry is not connected yet/)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '0 of 4 readings recorded' })).toBeInTheDocument();
-    expect(screen.getByText('No readings in this period')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: '0 of 4 readings recorded' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Add .* reading$/ })).toHaveLength(4);
+    expect(screen.queryByText(/not connected|sample readings/)).not.toBeInTheDocument();
+    expect(screen.getByText('Trend chart coming soon')).toBeInTheDocument();
   });
 
   it.each([
@@ -50,7 +73,9 @@ describe('App layout and routing (signed in)', () => {
   it('never selects a future date from the URL', async () => {
     renderApp('/dashboard?date=2999-01-01');
     expect(await screen.findByRole('button', { name: 'Next day' })).toBeDisabled();
-    expect(screen.getByRole('heading', { level: 2, name: "Today's readings" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: "Today's readings" }),
+    ).toBeInTheDocument();
   });
 
   it('shows a not found page for unknown routes', async () => {

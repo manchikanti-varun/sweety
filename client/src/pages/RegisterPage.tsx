@@ -10,8 +10,8 @@ import {
   type RegisterFormInput,
   type RegisterValues,
 } from '@/features/auth/auth.schemas';
-import { FormAlert, FormField, PasswordInput } from '@/features/auth/FormField';
-import { showServerErrors } from '@/features/auth/formErrors';
+import { FormAlert, FormField, PasswordInput } from '@/components/common/FormField';
+import { showServerErrors } from '@/lib/formErrors';
 import { useRegister } from '@/features/auth/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { ApiError } from '@/lib/api';
