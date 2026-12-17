@@ -40,3 +40,6 @@ pgdata/
 # Other package managers' lockfiles
 package-lock.json
 yarn.lock
+
+# Internal design review screenshots (not part of the submission)
+docs/design-review/

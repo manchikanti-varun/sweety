@@ -6,11 +6,12 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/types/api';
 
 interface NavbarProps {
-  user: Pick<User, 'name' | 'email'> | null;
+  user: Pick<User, 'name' | 'email'>;
   onLogout: () => void;
+  loggingOut: boolean;
 }
 
-export function Navbar({ user, onLogout }: NavbarProps) {
+export function Navbar({ user, onLogout, loggingOut }: NavbarProps) {
   const { pathname } = useLocation();
 
   return (
@@ -44,8 +45,8 @@ export function Navbar({ user, onLogout }: NavbarProps) {
           </ul>
         </nav>
 
-        <div className="flex min-w-11 justify-end">
-          {user && <UserMenu user={user} onLogout={onLogout} />}
+        <div className="flex min-w-0 justify-end">
+          <UserMenu user={user} onLogout={onLogout} loggingOut={loggingOut} />
         </div>
       </div>
     </header>

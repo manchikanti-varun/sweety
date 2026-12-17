@@ -1,14 +1,14 @@
 import { Outlet } from 'react-router';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 import { Navbar } from '@/components/layout/Navbar';
-import { notifyPreviewAction, previewUser } from '@/dev/previewData';
+import { useCurrentUser, useLogout } from '@/features/auth/useAuth';
 
-// Part 6 replaces this with the signed-in user from the auth API. Until then the
-// fictional preview user is shown in development only.
-const user = import.meta.env.DEV ? previewUser : null;
-const handleLogout = () => (import.meta.env.DEV ? notifyPreviewAction('Log out') : undefined);
-
+/** Signed-in shell. Only rendered inside ProtectedRoute, so the user is always present. */
 export function AppLayout() {
+  const { data: user } = useCurrentUser();
+  const logout = useLogout();
+  if (!user) return null;
+
   return (
     <div className="min-h-dvh">
       <a
@@ -17,7 +17,13 @@ export function AppLayout() {
       >
         Skip to content
       </a>
-      <Navbar user={user} onLogout={handleLogout} />
+      <Navbar
+        user={user}
+        loggingOut={logout.isPending}
+        onLogout={() => {
+          if (!logout.isPending) logout.mutate();
+        }}
+      />
       <main
         id="main-content"
         className="mx-auto max-w-[1240px] px-4 pt-6 pb-28 md:px-6 md:pt-10 md:pb-16 lg:px-10"

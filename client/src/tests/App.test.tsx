@@ -1,24 +1,22 @@
-import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import App from '@/App';
+import { screen, within } from '@testing-library/react';
+import { mockApi, renderApp, signedOut, userReply } from './utils';
 
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
-}
+describe('App layout and routing (signed in)', () => {
+  beforeEach(() => {
+    mockApi({ 'GET /auth/me': () => userReply() });
+  });
 
-describe('App layout and routing', () => {
-  it('shows the overview with a greeting, the daily summary and a clear preview notice', () => {
-    renderAt('/');
+  it('greets the real user and shows honest empty states until readings are connected', async () => {
+    renderApp('/');
     expect(
-      screen.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening), Varun$/ }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^Good (morning|afternoon|evening), Varun$/,
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: "Today's readings" })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Glucose trend' })).toBeInTheDocument();
-    expect(screen.getByText(/Nothing here is real patient data/)).toBeInTheDocument();
+    expect(screen.getByText(/Reading entry is not connected yet/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '0 of 4 readings recorded' })).toBeInTheDocument();
+    expect(screen.getByText('No readings in this period')).toBeInTheDocument();
   });
 
   it.each([
@@ -26,8 +24,9 @@ describe('App layout and routing', () => {
     ['/dashboard', 'Overview', 'Overview'],
     ['/history', 'Reading history', 'History'],
     ['/reports', 'Reports', 'Reports'],
-  ])('marks the active page at %s in both navigations', (path, desktopLabel, mobileLabel) => {
-    renderAt(path);
+  ])('marks the active page at %s in both navigations', async (path, desktopLabel, mobileLabel) => {
+    renderApp(path);
+    await screen.findByRole('button', { name: /Account menu/ });
     const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Main' });
 
     const desktopLinks = within(desktop!).getAllByRole('link');
@@ -48,24 +47,31 @@ describe('App layout and routing', () => {
     expect(current.map((link) => link.textContent)).toEqual([mobileLabel]);
   });
 
-  it('renders the auth layout and a not found page', () => {
-    renderAt('/login');
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+  it('never selects a future date from the URL', async () => {
+    renderApp('/dashboard?date=2999-01-01');
+    expect(await screen.findByRole('button', { name: 'Next day' })).toBeDisabled();
+    expect(screen.getByRole('heading', { level: 2, name: "Today's readings" })).toBeInTheDocument();
   });
 
-  it('shows a not found page for unknown routes', () => {
-    renderAt('/no-such-page');
-    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
+  it('shows a not found page for unknown routes', async () => {
+    renderApp('/no-such-page');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Page not found' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to overview' })).toHaveAttribute(
       'href',
       '/dashboard',
     );
   });
+});
 
-  it('never selects a future date from the URL', () => {
-    renderAt('/dashboard?date=2999-01-01');
-    expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
-    expect(screen.getByRole('heading', { level: 2, name: "Today's readings" })).toBeInTheDocument();
+describe('App layout and routing (signed out)', () => {
+  it('shows the auth layout without the app navigation', async () => {
+    mockApi({ 'GET /auth/me': signedOut });
+    renderApp('/login');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Welcome back' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, Loader2, LogOut } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +13,10 @@ import type { User } from '@/types/api';
 interface UserMenuProps {
   user: Pick<User, 'name' | 'email'>;
   onLogout: () => void;
+  loggingOut: boolean;
 }
 
-export function UserMenu({ user, onLogout }: UserMenuProps) {
+export function UserMenu({ user, onLogout, loggingOut }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -28,7 +29,9 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         >
           {initialsOf(user.name)}
         </span>
-        <span className="hidden text-[15px] font-semibold sm:inline">{firstNameOf(user.name)}</span>
+        <span className="hidden max-w-36 truncate text-[15px] font-semibold sm:inline">
+          {firstNameOf(user.name)}
+        </span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
@@ -37,9 +40,20 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
           <p className="truncate text-sm text-muted-foreground">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onLogout}>
-          <LogOut aria-hidden="true" />
-          Log out
+        <DropdownMenuItem
+          disabled={loggingOut}
+          onSelect={(event) => {
+            // Keep the menu open so the pending state (and a retry after a failure) stays visible.
+            event.preventDefault();
+            onLogout();
+          }}
+        >
+          {loggingOut ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <LogOut aria-hidden="true" />
+          )}
+          {loggingOut ? 'Signing out…' : 'Log out'}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

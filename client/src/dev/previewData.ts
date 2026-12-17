@@ -1,13 +1,13 @@
 /**
- * DEVELOPMENT PREVIEW DATA. Fictional values used to preview the dashboard
- * design before the API is connected (Parts 6 to 8). Imported only behind
- * `import.meta.env.DEV`, so production builds never include it.
+ * DEVELOPMENT PREVIEW DATA. Fictional glucose values for reviewing the dashboard
+ * design before the readings API is connected (Parts 7 and 8). Shown only in
+ * development and only when the URL asks for it (/dashboard?preview=sample), so
+ * production builds never include it and a real user never sees it by accident.
  *
  * Every number is derived from previewReadingsFor(), so the summary, the daily
  * list and the trend chart always agree with each other.
  */
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { toast } from 'sonner';
 import { shiftISODate, todayISO } from '@/lib/dates';
 import { READING_SLOTS } from '@/lib/readings';
 import type {
@@ -16,15 +16,7 @@ import type {
   ReportSummary,
   TrendPeriod,
   TrendsReport,
-  User,
 } from '@/types/api';
-
-export const previewUser: User = {
-  id: 'preview-user',
-  name: 'Varun Manchikanti',
-  email: 'varun@example.com',
-  createdAt: '2026-01-01T00:00:00.000Z',
-};
 
 const BASE_BY_SLOT = [104, 132, 148, 136];
 
@@ -84,11 +76,4 @@ export function getPreviewTrends(endDate: string, period: TrendPeriod): TrendsRe
     points.push({ date, ...summarize(previewReadingsFor(date).map((reading) => reading.value)) });
   }
   return { period, startDate, endDate, points };
-}
-
-/** Honest feedback for buttons whose real behaviour arrives in a later part. */
-export function notifyPreviewAction(action: string) {
-  toast.info(`${action} is not connected yet`, {
-    description: 'This screen shows preview data only.',
-  });
 }

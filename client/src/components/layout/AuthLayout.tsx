@@ -8,7 +8,7 @@ export function AuthLayout() {
         <BrandLogo size="lg" />
         <p className="text-[15px] text-muted-foreground">Your glucose, simply tracked.</p>
       </div>
-      <main className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8">
+      <main className="w-full max-w-[440px] rounded-2xl border border-border bg-card p-6 sm:p-8">
         <Outlet />
       </main>
     </div>

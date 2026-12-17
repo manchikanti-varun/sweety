@@ -1,16 +1,13 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PreviewNotice } from '@/components/common/PreviewNotice';
 import { Button } from '@/components/ui/button';
-import {
-  getPreviewDailyReport,
-  getPreviewTrends,
-  notifyPreviewAction,
-  previewUser,
-} from '@/dev/previewData';
+import { getPreviewDailyReport, getPreviewTrends } from '@/dev/previewData';
+import { useCurrentUser } from '@/features/auth/useAuth';
 import { DailyReadings } from '@/features/dashboard/DailyReadings';
 import { DateNavigator } from '@/features/dashboard/DateNavigator';
 import { GlucoseTrend } from '@/features/dashboard/GlucoseTrend';
@@ -21,16 +18,17 @@ import { firstNameOf } from '@/lib/format';
 import { MAX_READINGS_PER_DAY, READING_SLOTS } from '@/lib/readings';
 import type { DailyReport, DailyReportReading, TrendPeriod, TrendsReport } from '@/types/api';
 
-const IS_PREVIEW = import.meta.env.DEV;
-
-// Until Part 8 connects the reports API, production shows honest empty states
-// and development shows the fictional preview data.
+// Readings are connected in Part 7 and reports in Part 8. Until then the overview shows
+// honest empty states. Sample data is a development-only aid for design review,
+// opened explicitly with /dashboard?preview=sample. It is removed from production builds.
 function loadDashboard(
   date: string,
   period: TrendPeriod,
+  showSample: boolean,
 ): { daily: DailyReport; trends: TrendsReport } {
-  if (IS_PREVIEW)
+  if (import.meta.env.DEV && showSample) {
     return { daily: getPreviewDailyReport(date), trends: getPreviewTrends(date, period) };
+  }
   return {
     daily: {
       reportType: 'DAILY',
@@ -44,7 +42,7 @@ function loadDashboard(
   };
 }
 
-const notConnected = (action: string) => (IS_PREVIEW ? notifyPreviewAction(action) : undefined);
+const notAvailableYet = (action: string) => toast.info(`${action} is not available yet.`);
 
 export function OverviewPage() {
   usePageTitle('Overview');
@@ -56,10 +54,15 @@ export function OverviewPage() {
   const [period, setPeriod] = useState<TrendPeriod>('7d');
   const [readingToDelete, setReadingToDelete] = useState<DailyReportReading | null>(null);
 
-  const { daily, trends } = loadDashboard(date, period);
-  const firstName = IS_PREVIEW ? firstNameOf(previewUser.name) : '';
-  const selectDate = (next: string) =>
-    setSearchParams(next === today ? {} : { date: next }, { replace: true });
+  const { data: user } = useCurrentUser();
+  const showSample = import.meta.env.DEV && searchParams.get('preview') === 'sample';
+  const { daily, trends } = loadDashboard(date, period, showSample);
+  const firstName = user ? firstNameOf(user.name) : '';
+  const selectDate = (next: string) => {
+    const params: Record<string, string> = next === today ? {} : { date: next };
+    if (showSample) params.preview = 'sample';
+    setSearchParams(params, { replace: true });
+  };
   const deleteLabel = READING_SLOTS.find((s) => s.slot === readingToDelete?.timeSlot)?.label;
 
   return (
@@ -68,18 +71,18 @@ export function OverviewPage() {
         title={firstName ? `${greetingFor()}, ${firstName}` : greetingFor()}
         description={<DateNavigator date={date} maxDate={today} onChange={selectDate} />}
         actions={
-          <Button className="w-full sm:w-auto" onClick={() => notConnected('Adding readings')}>
+          <Button className="w-full sm:w-auto" onClick={() => notAvailableYet('Adding readings')}>
             <Plus aria-hidden="true" />
             Add reading
           </Button>
         }
       />
 
-      {IS_PREVIEW && (
-        <PreviewNotice>
-          Development preview with sample readings. Nothing here is real patient data.
-        </PreviewNotice>
-      )}
+      <PreviewNotice>
+        {showSample
+          ? 'Development preview with sample readings. Nothing here is real patient data.'
+          : 'Reading entry is not connected yet. Your readings will appear here once it is.'}
+      </PreviewNotice>
 
       <SummaryStats summary={daily.summary} maxReadings={MAX_READINGS_PER_DAY} />
 
@@ -87,8 +90,8 @@ export function OverviewPage() {
         <DailyReadings
           title={date === today ? "Today's readings" : `Readings for ${formatShortDate(date)}`}
           readings={daily.readings}
-          onAdd={() => notConnected('Adding readings')}
-          onEdit={() => notConnected('Editing readings')}
+          onAdd={() => notAvailableYet('Adding readings')}
+          onEdit={() => notAvailableYet('Editing readings')}
           onDelete={setReadingToDelete}
         />
         <GlucoseTrend trends={trends} period={period} onPeriodChange={setPeriod} />
@@ -105,7 +108,7 @@ export function OverviewPage() {
         }
         confirmLabel="Delete reading"
         destructive
-        onConfirm={() => notConnected('Deleting readings')}
+        onConfirm={() => notAvailableYet('Deleting readings')}
       />
     </div>
   );

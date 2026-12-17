@@ -7,10 +7,14 @@ export const formatGlucose = (value: number | null) => (value === null ? EM_DASH
 export const formatAverage = (value: number | null) =>
   value === null ? EM_DASH : value.toFixed(1);
 
+const nameParts = (name: string) => name.trim().split(/\s+/).filter(Boolean);
+
+/** "Varun Manchikanti" -> "VM", "Varun" -> "V". Array.from keeps multi-byte letters whole. */
 export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [parts[0]];
-  return letters.map((part) => part?.[0]?.toUpperCase() ?? '').join('');
+  const parts = nameParts(name);
+  if (parts.length === 0) return '?';
+  const picked = parts.length > 1 ? [parts[0]!, parts[parts.length - 1]!] : [parts[0]!];
+  return picked.map((part) => Array.from(part)[0]!.toLocaleUpperCase()).join('');
 }
 
-export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+export const firstNameOf = (name: string) => nameParts(name)[0] ?? '';

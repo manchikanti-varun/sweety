@@ -58,6 +58,8 @@ export default tseslint.config(
   {
     files: ['**/*.test.{ts,tsx}', 'client/src/tests/**'],
     languageOptions: { globals: { ...globals.vitest } },
+    // Test helpers mix components and functions; fast refresh does not apply to tests.
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
   prettier,
 );
