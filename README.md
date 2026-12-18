@@ -16,11 +16,20 @@ Built with React, TypeScript, Express and PostgreSQL.
 - Four fixed daily slots: Morning (fasting), After breakfast, After lunch, After dinner
 - Validation on the client, the API and the database: whole numbers from 40 to 600 mg/dl, no future
   dates, one reading per slot per day
-- Reading history with date range and time slot filters, and pagination
+- Reading history, newest first
 - Daily, month-to-date and previous calendar month reports (average, highest, lowest, count)
-- **Bonus:** interactive glucose trend charts (last 7 days, last 30 days, month to date)
-- **Bonus:** CSV export of the readings in a report's date range
-- **Bonus:** Docker Compose setup (see [Docker Compose](#docker-compose))
+
+Assignment bonus items:
+
+- Pagination on `GET /api/readings` (`page` and `limit`)
+- Interactive glucose trend charts (last 7 days, last 30 days, month to date, and report charts)
+- Docker Compose setup (see [Docker Compose](#docker-compose))
+- Frontend reading form tests with React Testing Library
+
+Additional features:
+
+- Reading history filters by date range and time slot
+- CSV export of the readings in a report's date range
 - Responsive layout for desktop, tablet and mobile
 
 ## Tech stack
@@ -50,7 +59,8 @@ docs/                        Database and API documentation, screenshots
 
 - **Node.js 22.12 or newer.** `.nvmrc` pins Node 26, so `nvm use` picks that version.
 - **pnpm 10 or newer.** The repository pins `pnpm@12.21.0` in the `packageManager` field of
-  `package.json`. If pnpm is not installed: `npm install -g pnpm`.
+  `package.json`, and pnpm switches to that version automatically. If pnpm is not installed:
+  `npm install -g pnpm`.
 - **PostgreSQL 14 or newer**, running locally or hosted (for example Neon).
 - **Git.**
 
@@ -270,79 +280,29 @@ start as `root`, so run the tests as a normal user. See
 
 ## Screenshots
 
+The dashboard is shown at the top of this page.
+
 | Adding a reading                                           | Input validation                                                           |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ![Add reading dialog](docs/screenshots/04-add-reading.png) | ![Validation error for a value of 650](docs/screenshots/05-validation.png) |
 
-**Reading history filtered by date range and time slot**
+<details>
+<summary>Reading history and previous month report</summary>
 
 ![Reading history filtered to morning fasting readings](docs/screenshots/09-filtered-history.png)
 
-**Previous month report with daily averages chart**
-
-![Monthly report for November with chart](docs/screenshots/12-monthly-report.png)
-
-**Mobile dashboard**
-
-<img src="docs/screenshots/18-mobile-dashboard-full.png" alt="Mobile dashboard with summary, readings and trend chart" width="300">
-
-<details>
-<summary>More screenshots</summary>
-
-**Login**
-
-![Login page](docs/screenshots/01-login.png)
-
-**Registration**
-
-![Registration page](docs/screenshots/02-register.png)
-
-**Editing a reading**
-
-![Edit reading dialog](docs/screenshots/06-edit-reading.png)
-
-**Delete confirmation**
-
-![Delete reading confirmation](docs/screenshots/07-delete-confirmation.png)
-
-**Reading history**
-
-![Reading history with pagination](docs/screenshots/08-reading-history.png)
-
-**Daily report**
-
-![Daily report](docs/screenshots/10-daily-report.png)
-
-**Month-to-date report**
-
-![Month-to-date report with chart](docs/screenshots/11-month-to-date-report.png)
-
-**Chart tooltip**
-
-![Trend chart tooltip](docs/screenshots/13-chart-tooltip.png)
-
-**Day with all four readings**
-
-![Dashboard for a completed day](docs/screenshots/14-completed-day.png)
-
-**Day without readings**
-
-![Dashboard empty state](docs/screenshots/15-empty-state.png)
-
-**Tablet dashboard**
-
-<img src="docs/screenshots/22-tablet-dashboard.png" alt="Tablet dashboard" width="400">
-
-**Mobile screens**
-
-<img src="docs/screenshots/16-mobile-login.png" alt="Mobile login" width="240">
-<img src="docs/screenshots/19-mobile-add-reading.png" alt="Mobile add reading" width="240">
-<img src="docs/screenshots/20-mobile-history.png" alt="Mobile reading history" width="240">
-<img src="docs/screenshots/21-mobile-reports.png" alt="Mobile reports" width="240">
+![Previous month report for November with daily averages chart](docs/screenshots/12-monthly-report.png)
 
 </details>
 
-[View all screenshots](docs/screenshots/)
+<details>
+<summary>Mobile dashboard</summary>
+
+<img src="docs/screenshots/18-mobile-dashboard-full.png" alt="Mobile dashboard with summary, readings and trend chart" width="300">
+
+</details>
+
+[View all 22 screenshots](docs/screenshots/)
 
 ## Notes
 
