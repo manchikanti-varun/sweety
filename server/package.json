@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:migrate": "tsx src/database/cli.ts up",
-    "db:status": "tsx src/database/cli.ts status"
+    "db:status": "tsx src/database/cli.ts status",
+    "db:seed": "tsx src/database/seed.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

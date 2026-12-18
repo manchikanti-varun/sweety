@@ -35,8 +35,13 @@ const toAuthUser = (row: UserRow): AuthUser => ({
   createdAt: row.created_at,
 });
 
+/** bcrypt hash with the configured cost. Used by registration and the demo seed. */
+export function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS);
+}
+
 export async function registerUser({ name, email, password }: RegisterInput): Promise<AuthUser> {
-  const passwordHash = await bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS);
+  const passwordHash = await hashPassword(password);
 
   try {
     const { rows } = await pool.query<UserRow>(

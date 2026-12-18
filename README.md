@@ -193,6 +193,45 @@ GET /api/reports/mtd?date=2026-10-15
   ascending order (`7d` is 7 days ending on `date`, `30d` is 30 days, `mtd` starts on the 1st). Days
   without readings have `count: 0` and `null` metrics; nothing is interpolated.
 
+## Demo data
+
+A seed script creates a fictional demo account with about two months of sample readings, so the
+app can be explored straight away. Run it only when you want it; the API never seeds by itself.
+
+```bash
+pnpm db:migrate
+pnpm db:seed        # local development (NODE_ENV=development, database on localhost)
+pnpm dev
+```
+
+With Docker, after `docker compose --env-file .env.docker up --build`:
+
+```bash
+docker compose --env-file .env.docker run --rm -e ALLOW_DEMO_SEED=true migrate node dist/database/seed.js
+```
+
+| Field    | Default (override with)            |
+| -------- | ---------------------------------- |
+| Name     | `Aarav Sharma` (`DEMO_NAME`)       |
+| Email    | `demo@example.com` (`DEMO_EMAIL`)  |
+| Password | `SweetyDemo@123` (`DEMO_PASSWORD`) |
+
+- **All data is fictional.** Values are generated from the date and slot, so every run produces the
+  same numbers. The ranges used to generate them are not medical targets.
+- **What you get:** the last 60 days plus the whole previous calendar month (more than 100 readings
+  in that month), relative to today in `APP_TIMEZONE`. Today has 98, 124 and 158 (average 126.7, 3
+  of 4, After dinner left empty), yesterday is complete, and the history mixes full, three-reading,
+  two-reading and empty days. Nothing is created after today.
+- **Running it again is safe.** The account is recognised by a fixed id plus its email. An existing
+  demo account keeps its password, readings you edited are left alone, and only missing sample
+  readings are added. Other users are never read or changed. Everything runs in one transaction,
+  so a failure leaves nothing behind.
+- **Production safety.** The password is public, so the script runs without asking only when
+  `NODE_ENV=development` and `DATABASE_URL` points at `localhost`. Anywhere else, including Docker
+  (which runs with `NODE_ENV=production`), it refuses unless that single run sets
+  `ALLOW_DEMO_SEED=true`. Only do that for a disposable demo database. If an account that the seed
+  did not create already uses the demo email, the script stops without changing it.
+
 ## Docker
 
 Runs the whole app (PostgreSQL, the API and the web app) with Docker Compose.
@@ -238,6 +277,7 @@ set it to `true` and use your own strong secrets.
 | `pnpm typecheck`    | Type-check both workspaces            |
 | `pnpm db:migrate`   | Apply database migrations             |
 | `pnpm db:status`    | Show migration status                 |
+| `pnpm db:seed`      | Create the demo account and readings  |
 
 ## Build
 
