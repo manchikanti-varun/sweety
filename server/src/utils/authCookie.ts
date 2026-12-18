@@ -5,11 +5,11 @@ import { TOKEN_LIFETIME_SECONDS } from '../services/auth.service.js';
 export const AUTH_COOKIE_NAME = 'sweety_token';
 
 // httpOnly: page scripts (and so XSS) cannot read the token.
-// secure: HTTPS only in production. sameSite: stops the browser sending the
+// secure: HTTPS only (COOKIE_SECURE, on by default in production). sameSite: stops the browser sending the
 // cookie on cross-site requests, which is the main CSRF defence.
 const cookieOptions: CookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === 'production',
+  secure: env.COOKIE_SECURE,
   sameSite: env.COOKIE_SAME_SITE,
   path: '/',
 };

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { setSessionExpiredHandler } from '@/lib/api';
@@ -13,9 +13,11 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: AUTH_QUERY_KEY,
     queryFn: authApi.fetchCurrentUser,
-    // The session only changes through login, register, logout or expiry, which all update
-    // this cache directly, so there is no need to refetch in the background.
+    // In this tab the session only changes through login, register, logout or expiry,
+    // which update this cache directly. Another tab can change it too (log out, or sign
+    // in as someone else), so re-check whenever the tab comes back into focus.
     staleTime: Infinity,
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -66,6 +68,25 @@ export function useLogout() {
       toast.error('Could not sign out', { description: error.message });
     },
   });
+}
+
+/**
+ * Clears every cached reading and report when the signed-in user changes or signs
+ * out, for example after another tab logged in as someone else. Mounted once, in AppRoutes.
+ */
+export function useAccountChangeGuard() {
+  const queryClient = useQueryClient();
+  const { data: user, isSuccess } = useCurrentUser();
+  const previousUserId = useRef<string | null>(null);
+  const currentUserId = isSuccess ? (user?.id ?? null) : undefined;
+
+  useEffect(() => {
+    if (currentUserId === undefined) return;
+    if (previousUserId.current !== null && previousUserId.current !== currentUserId) {
+      void removePrivateData(queryClient);
+    }
+    previousUserId.current = currentUserId;
+  }, [currentUserId, queryClient]);
 }
 
 /** Signs the user out locally when any protected request answers 401. Mounted once, in AppRoutes. */

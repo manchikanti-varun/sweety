@@ -1,3 +1,4 @@
+import { focusManager } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { safeRedirectPath } from '@/features/auth/useAuth';
@@ -327,6 +328,46 @@ describe('session', () => {
     renderApp('/dashboard');
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.queryByText(/session has expired/)).not.toBeInTheDocument();
+  });
+});
+
+describe('another tab', () => {
+  it('notices a different account on focus and drops the previous account’s cached data', async () => {
+    const server = mockApi({ 'GET /auth/me': () => userReply() });
+    const { queryClient } = renderApp('/history');
+    await screen.findByRole('button', { name: /Account menu for Varun Manchikanti/ });
+    queryClient.setQueryData(['readings', testUser.id, { page: 1 }], {
+      readings: [{ value: 140 }],
+    });
+
+    // Another tab logged out and signed in as Asha; this tab's cookie now belongs to her.
+    server.routes['GET /auth/me'] = () =>
+      userReply({ ...testUser, id: 'asha-id', name: 'Asha Rao', email: 'asha@example.com' });
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    expect(
+      await screen.findByRole('button', { name: /Account menu for Asha Rao/ }),
+    ).toBeInTheDocument();
+    expect(queryClient.getQueryData(['readings', testUser.id, { page: 1 }])).toBeUndefined();
+    focusManager.setFocused(undefined);
+  });
+
+  it('returns to sign-in on focus when another tab logged out', async () => {
+    const server = mockApi({ 'GET /auth/me': () => userReply() });
+    const { queryClient } = renderApp('/history');
+    await screen.findByRole('button', { name: /Account menu/ });
+    queryClient.setQueryData(['reports', testUser.id, 'daily', '2026-10-15'], { count: 3 });
+
+    server.routes['GET /auth/me'] = signedOut;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(
+      queryClient.getQueryData(['reports', testUser.id, 'daily', '2026-10-15']),
+    ).toBeUndefined();
+    focusManager.setFocused(undefined);
   });
 });
 

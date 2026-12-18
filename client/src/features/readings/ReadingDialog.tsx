@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, Loader2, RotateCw } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FormAlert, FormField } from '@/components/common/FormField';
@@ -48,12 +48,17 @@ export function ReadingDialog({ state, onClose }: ReadingDialogProps) {
   // Jump straight to the value when date and slot are already known, but only with a
   // mouse or trackpad: on phones that would pop the keyboard over the slot choices.
   const focusValue = Boolean(state && (editing || (state.mode === 'create' && state.slot)));
+  // The dialog is opened by plain buttons and menu items rather than a Radix trigger,
+  // so it records what had focus and gives focus back to it when it closes.
+  const returnFocusTo = useRef<HTMLElement | null>(null);
 
   return (
     <Dialog open={state !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         aria-describedby="reading-dialog-description"
         onOpenAutoFocus={(event) => {
+          returnFocusTo.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
           const valueInput = (event.currentTarget as HTMLElement).querySelector<HTMLInputElement>(
             '#reading-value',
           );
@@ -61,6 +66,11 @@ export function ReadingDialog({ state, onClose }: ReadingDialogProps) {
             event.preventDefault();
             valueInput.focus();
           }
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          // After a save the "Add reading" button may have been replaced by the new value.
+          if (returnFocusTo.current?.isConnected) returnFocusTo.current.focus();
         }}
       >
         <DialogTitle>{editing ? 'Edit reading' : 'Add reading'}</DialogTitle>

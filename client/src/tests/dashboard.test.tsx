@@ -97,7 +97,7 @@ describe('GlucoseTrend', () => {
       isError: false,
     }) as unknown as UseQueryResult<TrendsReport>;
 
-  it('shows a friendly empty state, not an empty grid, when no day has readings', () => {
+  it('shows a friendly empty state, not an empty grid, when no day has readings', async () => {
     render(
       <GlucoseTrend
         trends={loaded([point('2026-12-16', null), point('2026-12-17', null)])}
@@ -105,7 +105,7 @@ describe('GlucoseTrend', () => {
         onPeriodChange={vi.fn()}
       />,
     );
-    expect(screen.getByText('No readings for this period.')).toBeInTheDocument();
+    expect(await screen.findByText('No readings for this period.')).toBeInTheDocument();
     expect(screen.getByText('Add readings to see your glucose trend.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Last 7 days/ })).toHaveAttribute(
@@ -114,7 +114,7 @@ describe('GlucoseTrend', () => {
     );
   });
 
-  it('keeps missing days as gaps and lists every day for screen readers', () => {
+  it('keeps missing days as gaps and lists every day for screen readers', async () => {
     render(
       <GlucoseTrend
         trends={loaded([
@@ -124,7 +124,7 @@ describe('GlucoseTrend', () => {
         ])}
       />,
     );
-    const rows = within(screen.getByRole('table'))
+    const rows = within(await screen.findByRole('table'))
       .getAllByRole('row')
       .slice(1)
       .map((row) => row.textContent);

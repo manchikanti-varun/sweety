@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router';
+import { LoadingState } from '@/components/common/LoadingState';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { useCurrentUser, useLogout } from '@/features/auth/useAuth';
@@ -28,7 +30,9 @@ export function AppLayout() {
         id="main-content"
         className="mx-auto max-w-[1240px] px-4 pt-6 pb-28 md:px-6 md:pt-10 md:pb-16 lg:px-10"
       >
-        <Outlet />
+        <Suspense fallback={<LoadingState label="Loading page" rows={4} />}>
+          <Outlet />
+        </Suspense>
       </main>
       <MobileNavigation />
     </div>

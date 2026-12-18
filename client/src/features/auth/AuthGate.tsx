@@ -3,7 +3,8 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { ErrorState } from '@/components/common/ErrorState';
 import { safeRedirectPath, useCurrentUser } from './useAuth';
 
-function SessionCheck() {
+/** Full-screen loading: used while the session is checked and while the app shell loads. */
+export function SessionCheck() {
   return (
     <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-4">
       <BrandLogo size="lg" iconOnly />

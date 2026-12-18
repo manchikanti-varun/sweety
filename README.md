@@ -3,10 +3,9 @@
 A blood glucose tracking web application that lets diabetes patients record up to four glucose
 readings per day and view daily and monthly reports.
 
-> **Status: under development.** Project initialization (Part 0) and the backend foundation
-> (Part 1: environment validation, logging, PostgreSQL pool, migrations, schema, error handling and
-> health endpoints) and backend authentication (Part 2) are complete. Readings, reports and the
-> frontend screens are not implemented yet.
+> **Status:** all assignment features are implemented: authentication, reading management with
+> validation, reading history with filters and pagination, daily, month-to-date and previous-month
+> reports, interactive charts and CSV export. The README is finalised in Part 10.
 
 ## Tech stack
 
@@ -102,15 +101,17 @@ requests with credentials enabled (`withCredentials: true` in Axios).
 - Passwords: 8 or more characters and at most 72 bytes (a bcrypt limit), hashed with bcrypt
   (12 rounds by default). Emails are trimmed and lower-cased.
 - Sessions last one day by default (`JWT_EXPIRES_IN`). Cookies are `HttpOnly`, `SameSite=Lax` and
-  `Secure` in production.
+  `Secure` in production (`COOKIE_SECURE` overrides this, for example for local Docker over http).
 - Register and login are limited to 20 requests per IP per 15 minutes (`AUTH_RATE_LIMIT_MAX`).
-  Behind a reverse proxy the limiter sees the proxy's address unless Express `trust proxy` is set.
+  Behind a reverse proxy, set `TRUST_PROXY` to the number of proxies (1 for the Docker setup) so
+  the limiter sees each client's address. The default 0 ignores `X-Forwarded-For` entirely.
 - Browser requests that change data are rejected unless their `Origin` is `CLIENT_URL`.
 - Protected routes use the `requireAuth` middleware and read the user from `req.user`, never from
   the request body or URL.
 
 Required in `server/.env`: `DATABASE_URL`, `CLIENT_URL`, `JWT_SECRET` (32+ characters). Optional:
-`JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `COOKIE_SAME_SITE`, `AUTH_RATE_LIMIT_MAX`. See
+`JWT_EXPIRES_IN`, `BCRYPT_SALT_ROUNDS`, `COOKIE_SAME_SITE`, `COOKIE_SECURE`, `TRUST_PROXY`,
+`AUTH_RATE_LIMIT_MAX`. See
 `server/.env.example`.
 
 ## Readings API
@@ -191,6 +192,37 @@ GET /api/reports/mtd?date=2026-10-15
 - `trends` returns `{ period, startDate, endDate, points }` with one point per calendar day in
   ascending order (`7d` is 7 days ending on `date`, `30d` is 30 days, `mtd` starts on the 1st). Days
   without readings have `count: 0` and `null` metrics; nothing is interpolated.
+
+## Docker
+
+Runs the whole app (PostgreSQL, the API and the web app) with Docker Compose.
+
+```bash
+cp .env.docker.example .env.docker      # then set POSTGRES_PASSWORD and JWT_SECRET
+                                        # (generate each with: openssl rand -hex 32)
+docker compose --env-file .env.docker up --build
+```
+
+Open **http://localhost:8080** (use `localhost`, not `127.0.0.1`: the API accepts changes only from
+the configured origin). The `--env-file` flag keeps these settings separate from any other `.env`
+file.
+
+| Service   | What it does                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `db`      | PostgreSQL 17. Data is kept in the `db-data` volume. Not exposed outside Docker.                                      |
+| `migrate` | Applies pending migrations once the database is healthy, then exits. Re-running it is safe.                           |
+| `server`  | The compiled Express API on the internal network. Starts after migrations succeed.                                    |
+| `client`  | Nginx on port 8080: serves the built React app and forwards `/api/*` to `server`, so the browser talks to one origin. |
+
+```bash
+docker compose --env-file .env.docker ps                 # service health
+docker compose --env-file .env.docker logs -f server     # API logs
+docker compose --env-file .env.docker down               # stop (keeps the data volume)
+docker compose --env-file .env.docker down -v            # stop and delete all data
+```
+
+Local Docker uses plain http, so `.env.docker` sets `COOKIE_SECURE=false`. When serving over HTTPS,
+set it to `true` and use your own strong secrets.
 
 ## Development
 

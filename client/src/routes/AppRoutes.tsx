@@ -1,17 +1,36 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { GuestRoute, ProtectedRoute } from '@/features/auth/AuthGate';
-import { useSessionExpiryHandler } from '@/features/auth/useAuth';
-import { HistoryPage } from '@/pages/HistoryPage';
-import { LoginPage } from '@/pages/LoginPage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
-import { OverviewPage } from '@/pages/OverviewPage';
-import { RegisterPage } from '@/pages/RegisterPage';
-import { ReportsPage } from '@/pages/ReportsPage';
+import { useAccountChangeGuard, useSessionExpiryHandler } from '@/features/auth/useAuth';
+
+// Each page is downloaded the first time it is visited, so the sign-in page does
+// not pull in the charting and reporting code. The layouts show a loading state
+// (see their <Suspense>) while a page loads.
+// The signed-in shell (navigation, account menu) is not needed on the sign-in page either.
+const AppLayout = lazy(() =>
+  import('@/components/layout/AppLayout').then((m) => ({ default: m.AppLayout })),
+);
+const LoginPage = lazy(() => import('@/pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() =>
+  import('@/pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const OverviewPage = lazy(() =>
+  import('@/pages/OverviewPage').then((m) => ({ default: m.OverviewPage })),
+);
+const HistoryPage = lazy(() =>
+  import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+);
+const ReportsPage = lazy(() =>
+  import('@/pages/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
 
 export function AppRoutes() {
   useSessionExpiryHandler();
+  useAccountChangeGuard();
 
   return (
     <Routes>

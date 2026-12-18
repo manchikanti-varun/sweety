@@ -83,4 +83,26 @@ describe('parseEnv', () => {
     });
     expect(production.COOKIE_SAME_SITE).toBe('none');
   });
+
+  it('makes cookies secure in production by default, with an explicit override', () => {
+    const production = { ...valid, NODE_ENV: 'production', JWT_SECRET: 'p'.repeat(40) };
+    expect(parseEnv(valid).COOKIE_SECURE).toBe(false);
+    expect(parseEnv(production).COOKIE_SECURE).toBe(true);
+    expect(parseEnv({ ...production, COOKIE_SECURE: 'false' }).COOKIE_SECURE).toBe(false);
+    expect(
+      parseEnv({ ...valid, COOKIE_SECURE: 'true', COOKIE_SAME_SITE: 'none' }).COOKIE_SAME_SITE,
+    ).toBe('none');
+    expect(() =>
+      parseEnv({ ...production, COOKIE_SECURE: 'false', COOKIE_SAME_SITE: 'none' }),
+    ).toThrow(/COOKIE_SAME_SITE/);
+    expect(() => parseEnv({ ...valid, COOKIE_SECURE: 'yes' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('trusts no proxy by default and accepts a small hop count', () => {
+    expect(parseEnv(valid).TRUST_PROXY).toBe(0);
+    expect(parseEnv({ ...valid, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    for (const bad of ['-1', '1.5', 'true', '9']) {
+      expect(() => parseEnv({ ...valid, TRUST_PROXY: bad }), bad).toThrow(/TRUST_PROXY/);
+    }
+  });
 });

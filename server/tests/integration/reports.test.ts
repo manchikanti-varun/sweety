@@ -343,6 +343,33 @@ describe('calculation rules', () => {
   });
 });
 
+describe('daily summary matches PostgreSQL aggregation', () => {
+  // The daily report calculates its summary from the returned rows; the month
+  // reports use SQL ROUND(AVG(...), 1). On the 1st of a month both cover the same
+  // single day, so they must agree, including averages that end in exactly .x5.
+  it.each([
+    [[100, 100, 100, 101]], // 100.25 -> 100.3 (half up, not down or to even)
+    [[100, 101]], // 100.5
+    [[99, 100, 100]], // 99.666 -> 99.7
+    [[40, 600, 41, 599]], // 320.0
+    [[123, 124, 124, 124]], // 123.75 -> 123.8
+    [[200]],
+  ])('for readings %j', async (values) => {
+    const user = await signUp();
+    const date = '2026-07-01';
+    const slots: SlotCode[] = ['FASTING', 'AFTER_BREAKFAST', 'AFTER_LUNCH', 'AFTER_DINNER'];
+    await seed(
+      user,
+      values.map((value, index) => [date, slots[index]!, value] as [string, SlotCode, number]),
+    );
+
+    const daily = await report(user, `daily?date=${date}`);
+    const sql = await report(user, `mtd?date=${date}`);
+    expect(daily.summary).toEqual(sql.summary);
+    expect(daily.readings).toHaveLength(values.length);
+  });
+});
+
 describe('reports follow reading changes immediately', () => {
   it('reflects an edit and a delete made through the readings API', async () => {
     const user = await signUp();

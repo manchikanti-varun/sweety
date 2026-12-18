@@ -1,0 +1,22 @@
+# Keep the build context small and free of secrets. Package manifests, the lockfile,
+# source code and SQL migrations are all still included.
+.git
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.vite
+**/.cache
+**/*.log
+
+# Real environment files (the *.example templates are not needed inside images either)
+**/.env
+**/.env.*
+
+# Not needed to build or run the app
+docs
+server/tests
+**/.DS_Store
+.vscode
+.idea
+pgdata

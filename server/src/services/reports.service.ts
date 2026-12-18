@@ -49,20 +49,40 @@ async function rangeReport(
   };
 }
 
+/**
+ * Average to one decimal, rounded half up like PostgreSQL's ROUND on numeric
+ * (100.25 becomes 100.3). Integer arithmetic keeps the tie case exact.
+ */
+function averageToOneDecimal(values: number[]): number {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return Math.floor((20 * total + values.length) / (2 * values.length)) / 10;
+}
+
 export async function getDailyReport(userId: string, selectedDate: string) {
-  const [summary, { rows }] = await Promise.all([
-    summarize(userId, selectedDate, selectedDate),
-    pool.query<{
-      id: string;
-      reading_date: string;
-      slot: ReadingSlotNumber;
-      glucose_mg_dl: number;
-    }>(
-      `SELECT id, reading_date, slot, glucose_mg_dl FROM readings
-       WHERE user_id = $1 AND reading_date = $2 ORDER BY slot`,
-      [userId, selectedDate],
-    ),
-  ]);
+  // One query: the summary is calculated from exactly the rows that are returned,
+  // so the two can never disagree (two separate queries could see different data
+  // if a reading changed in between). A day has at most four readings.
+  const { rows } = await pool.query<{
+    id: string;
+    reading_date: string;
+    slot: ReadingSlotNumber;
+    glucose_mg_dl: number;
+  }>(
+    `SELECT id, reading_date, slot, glucose_mg_dl FROM readings
+     WHERE user_id = $1 AND reading_date = $2 ORDER BY slot`,
+    [userId, selectedDate],
+  );
+
+  const values = rows.map((row) => row.glucose_mg_dl);
+  const summary: Summary =
+    values.length === 0
+      ? { highest: null, lowest: null, average: null, count: 0 }
+      : {
+          highest: Math.max(...values),
+          lowest: Math.min(...values),
+          average: averageToOneDecimal(values),
+          count: values.length,
+        };
 
   return {
     reportType: 'DAILY' as const,

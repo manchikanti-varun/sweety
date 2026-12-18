@@ -44,6 +44,12 @@ export const envSchema = z
       .default('1d'),
     // Use "none" only when the frontend and API are on different sites (requires HTTPS).
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    // Send the session cookie over HTTPS only. Defaults to true in production. Set false
+    // only for a production build served over plain http://localhost (local Docker).
+    COOKIE_SECURE: booleanFromString.optional(),
+    // Number of reverse proxies in front of the API (1 behind Nginx). 0 ignores
+    // X-Forwarded-For entirely, so clients cannot fake their IP for the rate limiter.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     // Maximum register/login requests per IP in a 15 minute window.
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
     BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
@@ -56,11 +62,12 @@ export const envSchema = z
       .default('info'),
   })
   .superRefine((value, ctx) => {
-    if (value.COOKIE_SAME_SITE === 'none' && value.NODE_ENV !== 'production') {
+    const secure = value.COOKIE_SECURE ?? value.NODE_ENV === 'production';
+    if (value.COOKIE_SAME_SITE === 'none' && !secure) {
       ctx.addIssue({
         code: 'custom',
         path: ['COOKIE_SAME_SITE'],
-        message: 'COOKIE_SAME_SITE=none requires secure cookies, which are only used in production',
+        message: 'COOKIE_SAME_SITE=none requires secure cookies (production or COOKIE_SECURE=true)',
       });
     }
     if (value.NODE_ENV === 'production' && value.JWT_SECRET.startsWith(PLACEHOLDER_SECRET_PREFIX)) {
@@ -70,7 +77,11 @@ export const envSchema = z
         message: 'JWT_SECRET must not be the placeholder value in production',
       });
     }
-  });
+  })
+  .transform((value) => ({
+    ...value,
+    COOKIE_SECURE: value.COOKIE_SECURE ?? value.NODE_ENV === 'production',
+  }));
 
 const SECONDS_PER_UNIT = { m: 60, h: 3600, d: 86_400 } as const;
 

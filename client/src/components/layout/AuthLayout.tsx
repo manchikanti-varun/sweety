@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router';
+import { LoadingState } from '@/components/common/LoadingState';
 import { BrandLogo } from '@/components/common/BrandLogo';
 
 export function AuthLayout() {
@@ -9,7 +11,9 @@ export function AuthLayout() {
         <p className="text-[15px] text-muted-foreground">Your glucose, simply tracked.</p>
       </div>
       <main className="w-full max-w-[440px] rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <Outlet />
+        <Suspense fallback={<LoadingState label="Loading" rows={3} />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

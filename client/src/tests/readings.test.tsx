@@ -209,6 +209,21 @@ describe('adding a reading', () => {
   });
 });
 
+describe('dialog focus', () => {
+  it('returns focus to the button that opened the reading dialog when it is closed', async () => {
+    dashboard({ [today]: [morning] });
+    renderApp('/dashboard');
+    const user = userEvent.setup();
+    const opener = await screen.findByRole('button', { name: 'Add After lunch reading' });
+
+    await user.click(opener);
+    await dialog('Add reading');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+});
+
 describe('editing and deleting', () => {
   it('edits a reading on a full day without the reading conflicting with itself', async () => {
     const server = dashboard(

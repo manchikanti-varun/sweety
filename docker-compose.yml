@@ -1,0 +1,94 @@
+# Sweety: PostgreSQL + Express API + Nginx-served React app.
+#   cp .env.docker.example .env.docker    # then fill in the two secrets
+#   docker compose --env-file .env.docker up --build
+#   open http://localhost:8080
+name: sweety
+
+x-server-environment: &server-environment
+  NODE_ENV: production
+  PORT: '5001'
+  DATABASE_URL: postgresql://${POSTGRES_USER:-sweety}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}@db:5432/${POSTGRES_DB:-sweety}
+  DATABASE_SSL: 'false'
+  # Must be the exact address in the browser bar: the API rejects writes from other origins.
+  CLIENT_URL: http://localhost:${APP_PORT:-8080}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.docker}
+  # false only because local Docker is plain http; set true when served over HTTPS.
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  # Nginx is one proxy hop in front of the API.
+  TRUST_PROXY: '1'
+  APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-server-build: &server-build
+  context: .
+  dockerfile: server/Dockerfile
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sweety}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+      POSTGRES_DB: ${POSTGRES_DB:-sweety}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    # No ports: the database is reachable only from the other containers.
+
+  # Applies pending SQL migrations, then exits. Safe to re-run: applied ones are skipped.
+  migrate:
+    build: *server-build
+    image: sweety-server:local
+    command: ['node', 'dist/database/cli.js', 'up']
+    environment: *server-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  server:
+    build: *server-build
+    image: sweety-server:local
+    environment: *server-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5001/api/health/ready').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    init: true
+    restart: unless-stopped
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    ports:
+      - '${APP_PORT:-8080}:8080'
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+volumes:
+  # Survives `docker compose down` and restarts. Only `docker compose down -v` deletes it.
+  db-data:
