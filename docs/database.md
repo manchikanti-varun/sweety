@@ -106,7 +106,7 @@ SQL files in `server/database/migrations/`, named `NNNN_description.sql`, applie
 | `0003_enforce_glucose_range_40_600.sql`  | Corrects the glucose range to 40 to 600. Aborts if existing rows are outside it |
 | `0004_harden_users_text_constraints.sql` | Rejects any whitespace in emails and names made only of whitespace              |
 
-`0001` and `0002` were already applied in Part 1 and are unchanged. Tests pin their checksums.
+Applied migrations are never edited. Tests pin the checksums of `0001` and `0002`.
 
 ### If `0003` refuses to run
 
@@ -153,10 +153,10 @@ Constraint `readings_glucose_range`: `CHECK (glucose_mg_dl BETWEEN 40 AND 600)`,
 The same limits are exported as `GLUCOSE_MIN_MG_DL` and `GLUCOSE_MAX_MG_DL` in
 `server/src/constants/readings.ts`.
 
-> **Part 3 requirement:** `SMALLINT` guarantees whole numbers in storage, but PostgreSQL rounds a
-> decimal that is bound to it (99.6 becomes 100) instead of rejecting it. The reading API must
-> validate that the glucose value is an integer in 40 to 600 **before** executing SQL, so decimal
-> input is answered with a validation error rather than being silently rounded.
+> **Note:** `SMALLINT` guarantees whole numbers in storage, but PostgreSQL rounds a decimal that
+> is bound to it (99.6 becomes 100) instead of rejecting it. The reading API therefore validates
+> that the glucose value is an integer in 40 to 600 **before** executing SQL, so decimal input is
+> answered with a validation error rather than being silently rounded.
 
 ### Time slots
 
@@ -187,7 +187,7 @@ Enforced by PostgreSQL itself, so they hold for every code path and under concur
   whitespace, and are unique. Because only the normalized form can be stored, a plain `UNIQUE`
   constraint is case-insensitive: `varun@example.com`, `VARUN@example.com`,
   `Varun@Example.com`, `' varun@example.com'` and `'\tvarun@example.com'` cannot coexist. The
-  application normalizes input before inserting (Part 2); a non-normalized value is rejected, not
+  application normalizes input before inserting; a non-normalized value is rejected, not
   silently stored.
 - Password hashes are non-null and non-empty.
 - Glucose is a non-null whole number from 40 to 600.
@@ -212,8 +212,7 @@ Enforced by PostgreSQL itself, so they hold for every code path and under concur
 - Timestamps are returned as `Date` instants (UTC under the hood) and serialize as ISO strings
   with `Z`.
 - `APP_TIMEZONE` defaults to `Asia/Kolkata`. It decides which calendar day "today" is. An invalid
-  IANA name makes the server refuse to start. Rejecting future dates is the job of the reading
-  API (Part 3).
+  IANA name makes the server refuse to start. The reading API rejects dates after "today".
 
 ## Indexes
 
